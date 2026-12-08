@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,8 +6,8 @@ using System.Linq;
 namespace NarakaOptimizer.Services;
 
 /// <summary>
-/// Descubre la estructura de la instalación en lugar de asumir una única ruta.
-/// Soporta las variantes detectadas de NARAKA: BLADEPOINT (Steam/Epic, Xbox/MSIX y carpetas personalizadas).
+/// Discovers install layout instead of assuming a single path.
+/// Supports NARAKA: BLADEPOINT variants (Steam/Epic, Xbox/MSIX, custom folders).
 /// </summary>
 internal static class GameScanner
 {
@@ -20,8 +20,8 @@ internal static class GameScanner
     };
 
     /// <summary>
-    /// Sugiere la carpeta raíz del juego buscando en las ubicaciones habituales de Xbox, Steam y Epic.
-    /// Devuelve cadena vacía si no encuentra ninguna; es solo el valor inicial del campo de ruta.
+    /// Suggests the game root by checking common Xbox/Steam/Epic locations.
+    /// Returns empty string when not found; used only as the initial path field value.
     /// </summary>
     public static string SuggestInstallPath()
     {
@@ -79,7 +79,7 @@ internal static class GameScanner
 
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
         {
-            result.Warnings.Add("La ruta no existe o está vacía.");
+            result.Warnings.Add(I18n.T("La ruta no existe o está vacía.", "The path does not exist or is empty."));
             return result;
         }
 
@@ -109,12 +109,12 @@ internal static class GameScanner
 
         if (!result.IsNarakaInstall)
         {
-            result.Warnings.Add("No se encontró NarakaBladepoint.exe ni la carpeta NarakaBladepoint_Data. " +
-                                "Comprueba que la ruta sea la carpeta raíz del juego.");
+            result.Warnings.Add(I18n.T(
+                "No se encontró NarakaBladepoint.exe ni la carpeta NarakaBladepoint_Data. Comprueba que la ruta sea la carpeta raíz del juego.",
+                "NarakaBladepoint.exe and the NarakaBladepoint_Data folder were not found. Make sure the path is the game's root folder."));
             return result;
         }
 
-        // Gráficos: QualitySettingsData.txt (o .json en algunas versiones).
         var graphics = found.FirstOrDefault(p =>
             Path.GetFileName(p).StartsWith("QualitySettingsData", StringComparison.OrdinalIgnoreCase) &&
             File.Exists(p) &&
@@ -126,10 +126,11 @@ internal static class GameScanner
         }
         else
         {
-            result.Warnings.Add("No se encontró QualitySettingsData.txt dentro de NarakaBladepoint_Data.");
+            result.Warnings.Add(I18n.T(
+                "No se encontró QualitySettingsData.txt dentro de NarakaBladepoint_Data.",
+                "QualitySettingsData.txt was not found inside NarakaBladepoint_Data."));
         }
 
-        // Audio: el juego guarda AudioPreference.json en LocalLow, no en la carpeta de instalación.
         var localLow = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             "AppData", "LocalLow", "24Entertainment", "Naraka");
@@ -156,11 +157,11 @@ internal static class GameScanner
         }
         else
         {
-            result.Warnings.Add("No se encontró AudioPreference.json (audio). " +
-                                "Inicia el juego una vez para que lo genere.");
+            result.Warnings.Add(I18n.T(
+                "No se encontró AudioPreference.json (audio). Inicia el juego una vez para que lo genere.",
+                "AudioPreference.json (audio) was not found. Start the game once so it can be generated."));
         }
 
-        // Motor de Unity: boot.config es texto clave=valor, no JSON.
         var boot = found.FirstOrDefault(p =>
             string.Equals(Path.GetFileName(p), "boot.config", StringComparison.OrdinalIgnoreCase) &&
             File.Exists(p) &&
@@ -171,10 +172,11 @@ internal static class GameScanner
         }
         else
         {
-            result.Warnings.Add("No se encontró boot.config dentro de NarakaBladepoint_Data.");
+            result.Warnings.Add(I18n.T(
+                "No se encontró boot.config dentro de NarakaBladepoint_Data.",
+                "boot.config was not found inside NarakaBladepoint_Data."));
         }
 
-        // Ajustes del launcher (solo informativo; este optimizador no lo modifica).
         var launcher = found.FirstOrDefault(p =>
             string.Equals(Path.GetFileName(p), "setting.json", StringComparison.OrdinalIgnoreCase) && File.Exists(p));
         if (launcher is not null)
@@ -215,7 +217,7 @@ internal static class GameScanner
     }
 
     /// <summary>
-    /// Recorrido acotado: evita colgarse con instalaciones grandes y no entra en carpetas de logs/caché.
+    /// Bounded walk: avoids hanging on large installs and skips log/cache folders.
     /// </summary>
     private static List<string> FindFilesByNames(string root, IReadOnlyCollection<string> names)
     {
@@ -230,18 +232,9 @@ internal static class GameScanner
             visited++;
 
             string[] files;
-            try
-            {
-                files = Directory.GetFiles(dir);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                continue;
-            }
-            catch (IOException)
-            {
-                continue;
-            }
+            try { files = Directory.GetFiles(dir); }
+            catch (UnauthorizedAccessException) { continue; }
+            catch (IOException) { continue; }
 
             foreach (var file in files)
             {
@@ -252,39 +245,19 @@ internal static class GameScanner
                 }
             }
 
-            if (depth >= MaxDepth)
-            {
-                continue;
-            }
+            if (depth >= MaxDepth) continue;
 
             string[] dirs;
-            try
-            {
-                dirs = Directory.GetDirectories(dir);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                continue;
-            }
-            catch (IOException)
-            {
-                continue;
-            }
+            try { dirs = Directory.GetDirectories(dir); }
+            catch (UnauthorizedAccessException) { continue; }
+            catch (IOException) { continue; }
 
             foreach (var child in dirs)
             {
                 var segment = Path.GetFileName(child);
-                if (ForbiddenSegments.Any(s => string.Equals(s, segment, StringComparison.OrdinalIgnoreCase)))
-                {
-                    continue;
-                }
-
+                if (ForbiddenSegments.Any(s => string.Equals(s, segment, StringComparison.OrdinalIgnoreCase))) continue;
                 var attributes = File.GetAttributes(child);
-                if ((attributes & FileAttributes.ReparsePoint) != 0)
-                {
-                    continue;
-                }
-
+                if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
                 queue.Enqueue((child, depth + 1));
             }
         }

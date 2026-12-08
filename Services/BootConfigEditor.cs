@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -6,15 +6,14 @@ using System.Text.RegularExpressions;
 namespace NarakaOptimizer.Services;
 
 /// <summary>
-/// Editor para boot.config (formato clave=valor, no JSON). Solo permite un conjunto reducido
-/// de claves de motor que ya existen en el archivo del juego; cualquier otra queda bloqueada.
-/// Las ediciones son a nivel de texto para conservar el orden, los saltos de línea y el resto de claves.
+/// Editor for boot.config (key=value text, not JSON). Only a small set of existing engine keys
+/// is allowed; anything else is blocked. Edits are text-level to preserve order, line endings and other keys.
 /// </summary>
 internal static class BootConfigEditor
 {
     /// <summary>
-    /// Únicas claves que este optimizador puede escribir. boot.config no está documentado y
-    /// sus valores cambian entre versiones de Unity, así que no se inventan claves nuevas.
+    /// Only keys this optimizer may write. boot.config is undocumented and values vary across Unity versions,
+    /// so no new keys are invented.
     /// </summary>
     private static readonly HashSet<string> AllowedKeys = new(StringComparer.Ordinal)
     {
@@ -47,7 +46,9 @@ internal static class BootConfigEditor
     {
         if (!AllowedKeys.Contains(key))
         {
-            throw new InvalidOperationException($"La clave de boot.config '{key}' no está permitida.");
+            throw new InvalidOperationException(I18n.T(
+                $"La clave de boot.config '{key}' no está permitida.",
+                $"boot.config key '{key}' is not allowed."));
         }
     }
 
@@ -56,13 +57,16 @@ internal static class BootConfigEditor
         var count = Regex.Matches(text, LinePattern(key), RegexOptions.Multiline | RegexOptions.CultureInvariant).Count;
         if (count == 0)
         {
-            throw new InvalidDataException($"No se encontró la clave '{key}' en boot.config.");
+            throw new InvalidDataException(I18n.T(
+                $"No se encontró la clave '{key}' en boot.config.",
+                $"Key '{key}' was not found in boot.config."));
         }
 
         if (count > 1)
         {
-            throw new InvalidDataException($"La clave '{key}' aparece {count} veces en boot.config; " +
-                                           "no se puede modificar de forma segura.");
+            throw new InvalidDataException(I18n.T(
+                $"La clave '{key}' aparece {count} veces en boot.config; no se puede modificar de forma segura.",
+                $"Key '{key}' appears {count} times in boot.config; cannot be edited safely."));
         }
     }
 }

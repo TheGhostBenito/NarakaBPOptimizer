@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -8,27 +8,27 @@ using System.Text.RegularExpressions;
 namespace NarakaOptimizer.Services;
 
 /// <summary>
-/// Modifica archivos JSON de configuración a nivel de texto: cambia únicamente el valor solicitado
-/// y deja el resto del archivo (claves, orden, formato, comentarios) exactamente igual.
+/// Edits JSON config files at text level: changes only the requested value and leaves the rest
+/// of the file (keys, order, formatting, comments) exactly as-is.
 /// </summary>
 internal static class JsonTextEditor
 {
     private const string NumberLiteral = @"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?";
 
     /// <summary>
-    /// Claves que este optimizador NUNCA puede escribir. Ninguna afecta a ventajas competitivas,
-    /// y se bloquean explícitamente para que un cambio futuro del catálogo no las alcance.
+    /// Keys this optimizer must NEVER write. None provide competitive advantage; they are
+    /// explicitly blocked so a future catalog change cannot reach them.
     /// </summary>
     public static readonly HashSet<string> ProtectedKeys = new(StringComparer.Ordinal)
     {
-        "characterAdditionalPhysics1", // física de personaje = ventaja competitiva
-        "frameRateLimit",              // límite de FPS
-        "reflexMode",                  // NVIDIA Reflex
-        "antiLag2Enabled",             // AMD Anti-Lag
-        "vSyncCount",                  // VSync
-        "renderScale",                 // escala de renderizado (afecta puntería/visibilidad)
-        "serverId",                    // identidad de servidor
-        "login_md5"                    // sesión
+        "characterAdditionalPhysics1", // character physics = competitive advantage
+        "frameRateLimit",
+        "reflexMode",
+        "antiLag2Enabled",
+        "vSyncCount",
+        "renderScale",
+        "serverId",
+        "login_md5"
     };
 
     public static void EnsureValidJson(string text, string path)
@@ -39,7 +39,9 @@ internal static class JsonTextEditor
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException($"El archivo {path} no es JSON válido: {ex.Message}");
+            throw new InvalidDataException(I18n.T(
+                $"El archivo {path} no es JSON válido: {ex.Message}",
+                $"File {path} is not valid JSON: {ex.Message}"));
         }
     }
 
@@ -61,11 +63,7 @@ internal static class JsonTextEditor
     {
         var pattern = $"(\"{Regex.Escape(key)}\"\\s*:\\s*)(true|false)";
         var match = Regex.Match(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        if (!match.Success)
-        {
-            return null;
-        }
-
+        if (!match.Success) return null;
         return match.Groups[2].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -93,7 +91,9 @@ internal static class JsonTextEditor
         var pattern = $"(\"{Regex.Escape(key)}\"\\s*:\\s*)(true|false)";
         if (!Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
         {
-            throw new InvalidDataException($"No se encontró una clave booleana '{key}'.");
+            throw new InvalidDataException(I18n.T(
+                $"No se encontró una clave booleana '{key}'.",
+                $"Boolean key '{key}' was not found."));
         }
 
         return Regex.Replace(text, pattern,
@@ -106,7 +106,9 @@ internal static class JsonTextEditor
         Guard(key);
         if (CountKey(text, key) == 0)
         {
-            throw new InvalidDataException($"No se encontró la clave numérica '{key}'.");
+            throw new InvalidDataException(I18n.T(
+                $"No se encontró la clave numérica '{key}'.",
+                $"Numeric key '{key}' was not found."));
         }
 
         return Regex.Replace(text, NumberPattern(key), m =>
@@ -128,7 +130,9 @@ internal static class JsonTextEditor
     {
         if (ProtectedKeys.Contains(key))
         {
-            throw new InvalidOperationException($"La clave '{key}' está protegida y no puede ser modificada.");
+            throw new InvalidOperationException(I18n.T(
+                $"La clave '{key}' está protegida y no puede ser modificada.",
+                $"Key '{key}' is protected and cannot be modified."));
         }
     }
 
@@ -137,12 +141,16 @@ internal static class JsonTextEditor
         var count = CountKey(text, key);
         if (count == 0)
         {
-            throw new InvalidDataException($"No se encontró la clave '{key}' en el archivo de configuración.");
+            throw new InvalidDataException(I18n.T(
+                $"No se encontró la clave '{key}' en el archivo de configuración.",
+                $"Key '{key}' was not found in the configuration file."));
         }
 
         if (count > 1)
         {
-            throw new InvalidDataException($"La clave '{key}' aparece {count} veces; se requiere una única coincidencia.");
+            throw new InvalidDataException(I18n.T(
+                $"La clave '{key}' aparece {count} veces; se requiere una única coincidencia.",
+                $"Key '{key}' appears {count} times; a single match is required."));
         }
     }
 }
