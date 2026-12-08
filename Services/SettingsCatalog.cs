@@ -47,9 +47,10 @@ internal static class SettingsCatalog
         {
             Id = "low_meshes",
             Title = "Reducir calidad de mallas",
-            Explanation = "Reduce la geometría y la teselación de los escenarios. Esta misma clave controla " +
-                          "la distancia de aparición de hierba, escombros y terreno, por lo que también alivia " +
-                          "la carga de la GPU.",
+            Explanation = "Fija m_modelQualityLevel y m_tessellationQualityLevel en 0. Reduce la geometría y " +
+                          "la teselación de los escenarios y también la distancia de aparición de hierba, " +
+                          "escombros y terreno, lo que alivia la carga de CPU y GPU. Tras algunas " +
+                          "actualizaciones del juego estos valores pueden volver a 1.",
             Role = ConfigRole.Graphics,
             Actions = new List<SettingAction>
             {
@@ -73,8 +74,9 @@ internal static class SettingsCatalog
         {
             Id = "low_environment_fx",
             Title = "Reducir AO, nubes y reflexiones",
-            Explanation = "Fija m_aoLevel, m_cloudQualityLevel y m_SSRLevel en 0 (Muy bajo) en lugar de " +
-                          "1 (Bajo). Reduce el coste de la oclusión ambiental, las nubes y las reflexiones SSR.",
+            Explanation = "Fija m_aoLevel, m_cloudQualityLevel y m_SSRLevel en 0 (Muy bajo). Reduce el coste " +
+                          "de la oclusión ambiental, las nubes y las reflexiones SSR; útil cuando el juego " +
+                          "restablece estos valores a 1.",
             Role = ConfigRole.Graphics,
             Actions = new List<SettingAction>
             {
@@ -98,6 +100,46 @@ internal static class SettingsCatalog
                     Kind = ActionKind.SetInteger,
                     IntegerValue = 0,
                     Description = "Reflexiones SSR al mínimo"
+                }
+            }
+        },
+        new SettingDefinition
+        {
+            Id = "low_effects_lighting",
+            Title = "Reducir efectos, luz y postproceso",
+            Explanation = "Fija m_visualEffectsQualityLevel, m_volumetricLightLevel, m_PostProcessingLevel y " +
+                          "m_LightingQualityLevel en 0. Reduce partículas, luz volumétrica, efectos de " +
+                          "postproceso e iluminación dinámica para aliviar la carga de CPU y GPU.",
+            Role = ConfigRole.Graphics,
+            Actions = new List<SettingAction>
+            {
+                new()
+                {
+                    Key = "m_visualEffectsQualityLevel",
+                    Kind = ActionKind.SetInteger,
+                    IntegerValue = 0,
+                    Description = "Efectos visuales al mínimo"
+                },
+                new()
+                {
+                    Key = "m_volumetricLightLevel",
+                    Kind = ActionKind.SetInteger,
+                    IntegerValue = 0,
+                    Description = "Luz volumétrica al mínimo"
+                },
+                new()
+                {
+                    Key = "m_PostProcessingLevel",
+                    Kind = ActionKind.SetInteger,
+                    IntegerValue = 0,
+                    Description = "Postproceso al mínimo"
+                },
+                new()
+                {
+                    Key = "m_LightingQualityLevel",
+                    Kind = ActionKind.SetInteger,
+                    IntegerValue = 0,
+                    Description = "Calidad de iluminación al mínimo"
                 }
             }
         },
